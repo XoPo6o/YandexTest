@@ -1,10 +1,11 @@
 import pytest
+from typing import Optional
 
 from data.test_data import AUTH_DATA
 from pages.passport_auth_page import PassportAuthPage
 
 
-def _required_test_value(value: str | None, variable_name: str) -> str:
+def _required_test_value(value: Optional[str], variable_name: str) -> str:
     """Skip account-dependent tests when a test account is not configured."""
     if not value:
         pytest.skip(f"Set {variable_name} to run this account-dependent scenario.")
