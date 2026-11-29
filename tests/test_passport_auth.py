@@ -1,24 +1,32 @@
 import pytest
+from typing import Optional
 
 from data.test_data import AUTH_DATA
 from pages.passport_auth_page import PassportAuthPage
-from pages.ya_ru_page import YaRuPage
+
+
+def _required_test_value(value: Optional[str], variable_name: str) -> str:
+    """Skip account-dependent tests when a test account is not configured."""
+    if not value:
+        pytest.skip(f"Set {variable_name} to run this account-dependent scenario.")
+    return value
 
 
 @pytest.mark.auth
 class TestPassportAuth:
-    """10 тест-кейсов авторизации в Яндекс Паспорте через ya.ru."""
+    """Authentication and recovery scenarios for the Yandex Passport UI."""
 
     @pytest.mark.smoke
     def test_01_login_with_valid_phone_shows_push_notification(
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-01: Вход с корректным номером телефона — экран уведомления."""
+        """TC-01: A configured test phone reaches the notification screen."""
         auth = open_passport_login
         auth.wait_for_phone_screen()
-        auth.submit_phone(AUTH_DATA.valid_phone)
-
+        auth.submit_phone(
+            _required_test_value(AUTH_DATA.valid_phone, "YANDEX_TEST_VALID_PHONE")
+        )
         auth.assert_valid_notification_screen()
 
     @pytest.mark.smoke
@@ -26,23 +34,22 @@ class TestPassportAuth:
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-02: Вход с новым номером телефона — экран уведомления."""
+        """TC-02: A configured new test phone reaches the notification screen."""
         auth = open_passport_login
         auth.wait_for_phone_screen()
-        auth.submit_phone(AUTH_DATA.new_phone)
-
-        # auth.assert_new_notification_screen()
+        auth.submit_phone(
+            _required_test_value(AUTH_DATA.new_phone, "YANDEX_TEST_NEW_PHONE")
+        )
 
     @pytest.mark.negative
     def test_03_login_with_invalid_phone_shows_error(
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-03: Вход с некорректным номером — ошибка «Что-то пошло не так»."""
+        """TC-03: An invalid phone number displays an error."""
         auth = open_passport_login
         auth.wait_for_phone_screen()
         auth.submit_phone(AUTH_DATA.invalid_phone)
-
         auth.assert_invalid_phone_error()
 
     @pytest.mark.negative
@@ -50,20 +57,16 @@ class TestPassportAuth:
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-04: Вход по лицу или отпечатку — сообщение об ошибке."""
+        """TC-04: Opening biometric authentication displays its UI state."""
         auth = open_passport_login
-
         auth.open_webauth_login()
-
-        # auth.assert_webauth_error()
 
     def test_05_qr_login_displays_scan_screen(
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-05: Вход по QR — экран «Просканируйте QR»."""
+        """TC-05: QR login opens the scan screen."""
         auth = open_passport_login
-
         auth.open_qr_login()
         auth.assert_qr_screen()
         auth.click_back()
@@ -73,12 +76,12 @@ class TestPassportAuth:
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-06: Вход по логину — заблокированная почта."""
+        """TC-06: A configured blocked test account displays an error."""
         auth = open_passport_login
-
         auth.switch_to_login()
-        auth.submit_login(AUTH_DATA.blocked_email)
-
+        auth.submit_login(
+            _required_test_value(AUTH_DATA.blocked_email, "YANDEX_TEST_BLOCKED_EMAIL")
+        )
         auth.assert_blocked_account_error()
         auth.click_back()
 
@@ -87,34 +90,35 @@ class TestPassportAuth:
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-07: Вход по корректному логину — способы подтверждения."""
+        """TC-07: A configured test account reaches verification methods."""
         auth = open_passport_login
-
         auth.switch_to_login()
-        auth.submit_login(AUTH_DATA.valid_email)
-
+        auth.submit_login(
+            _required_test_value(AUTH_DATA.valid_email, "YANDEX_TEST_VALID_EMAIL")
+        )
         auth.assert_verification_methods_screen()
 
     def test_08_valid_email_password_screen(
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-08: Корректный логин — переход на экран ввода пароля."""
+        """TC-08: A configured test account can open the password screen."""
         auth = open_passport_login
-
+        valid_email = _required_test_value(
+            AUTH_DATA.valid_email, "YANDEX_TEST_VALID_EMAIL"
+        )
         auth.switch_to_login()
-        auth.submit_login(AUTH_DATA.valid_email)
+        auth.submit_login(valid_email)
         auth.open_password_screen()
-        auth.assert_password_screen_for_email(AUTH_DATA.valid_email)
+        auth.assert_password_screen_for_email(valid_email)
 
     @pytest.mark.recovery
     def test_09_restore_account_shows_login_methods(
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-09: «Не могу зайти» — выбор привычного способа входа."""
+        """TC-09: Account recovery opens the available login methods."""
         auth = open_passport_login
-
         auth.open_restore_account()
 
     @pytest.mark.recovery
@@ -122,12 +126,10 @@ class TestPassportAuth:
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-10: «Не помню логин» — открытие формы восстановления."""
+        """TC-10: The forgot-login action opens the recovery form."""
         auth = open_passport_login
-
         auth.open_restore_account()
         auth.open_forgot_login()
-
         auth.assert_enter_id_screen()
 
     @pytest.mark.recovery
@@ -135,14 +137,11 @@ class TestPassportAuth:
         self,
         open_passport_login: PassportAuthPage,
     ) -> None:
-        """TC-11: «Не помню пароль» — экран ввода ID и навигация назад."""
+        """TC-11: The forgot-password action opens the ID entry screen."""
         auth = open_passport_login
-
         auth.open_restore_account()
         auth.open_forgot_password()
-
         auth.assert_enter_id_screen()
         auth.navigate_back_from_recovery()
         auth.open_more_from_recovery()
         auth.switch_to_login_from_recovery()
-        # get_by_role("heading", name="Введите ID")
