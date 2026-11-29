@@ -1,13 +1,19 @@
+import os
 from dataclasses import dataclass
+from typing import Optional
 
 
 @dataclass(frozen=True)
 class AuthTestData:
-    valid_phone: str = "+7 (918) 252-93-84"
-    new_phone: str = "+7 (918) 888-88-88"
+    # Configure these values through environment variables.
+    # Do not commit real phone numbers, email addresses, or credentials.
+    valid_phone: Optional[str] = os.getenv("YANDEX_TEST_VALID_PHONE")
+    new_phone: Optional[str] = os.getenv("YANDEX_TEST_NEW_PHONE")
+    blocked_email: Optional[str] = os.getenv("YANDEX_TEST_BLOCKED_EMAIL")
+    valid_email: Optional[str] = os.getenv("YANDEX_TEST_VALID_EMAIL")
+
+    # Deliberately invalid input; it is not an account identifier.
     invalid_phone: str = "+7 (000) 000-00-00"
-    blocked_email: str = "xs1089@gmail.com"
-    valid_email: str = "kcio77@yandex.ru"
 
 
 AUTH_DATA = AuthTestData()
